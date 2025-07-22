@@ -1,0 +1,75 @@
+const express = require('express');
+const cors = require('cors');
+const dotenv = require('dotenv');
+const { MongoClient, ServerApiVersion } = require('mongodb');
+
+dotenv.config();
+
+const app = express();
+const port = process.env.PORT || 3000;
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+
+const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@phero1.w4yidho.mongodb.net/?retryWrites=true&w=majority&appName=PHERO1`;
+
+// Create a MongoClient with a MongoClientOptions object to set the Stable API version
+const client = new MongoClient(uri, {
+    serverApi: {
+        version: ServerApiVersion.v1,
+        strict: true,
+        deprecationErrors: true,
+    }
+});
+
+async function run() {
+    try {
+        // Connect the client to the server	(optional starting in v4.7)
+        await client.connect();
+
+
+        // Collection Build:
+        const sessionsCollection = client.db('collabStudy').collection('sessions');
+
+
+        // CollabStudy API:
+        // POST route to add a new session
+        app.post('/sessions', async (req, res) => {
+            try {
+                const sessionData = req.body;
+
+                if (!sessionData.title || !sessionData.tutor || !sessionData.time) {
+                    return res.status(400).json({ message: 'Missing required fields' });
+                }
+
+                const result = await sessionsCollection.insertOne(sessionData);
+                res.status(201).json({ message: 'Session added', sessionId: result.insertedId });
+            } catch (error) {
+                console.error(error);
+                res.status(500).json({ message: 'Failed to add session' });
+            }
+        });
+
+
+        // Send a ping to confirm a successful connection
+        await client.db("admin").command({ ping: 1 });
+        console.log("Pinged your deployment. You successfully connected to MongoDB!");
+    } finally {
+        // Ensures that the client will close when you finish/error
+        // await client.close();
+    }
+}
+run().catch(console.dir);
+
+
+// Test route
+app.get('/', (req, res) => {
+    res.send('CollabStudy Platform Server is running...');
+});
+
+// listener
+app.listen(port, () => {
+    console.log(`🚀 Server running on http://localhost:${port}`);
+});
