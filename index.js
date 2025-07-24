@@ -35,15 +35,24 @@ async function run() {
 
 
         // CollabStudy API:
-        app.get('/sessions', async (req, res) => {
-            const sessions = await sessionsCollection.find().toArray();
-            res.send(sessions);
+        // [all available study sessions (F:studySessions)]:
+        app.get('/sessions/available', async (req, res) => {
+            try {
+                const sessions = await sessionsCollection.find({ status: 'approved' })
+                    // .sort({ registrationStart: 1 })
+                    .toArray();
+
+                res.send(sessions);
+            } catch (error) {
+                res.status(500).send({ message: 'Failed to fetch sessions', error });
+            }
         });
 
+        // [only 6 approved session (F:AvailableSessions)]:
         app.get('/sessions/approved', async (req, res) => {
             try {
                 const sessions = await sessionsCollection.find({ status: 'approved' })
-                    .sort({ registrationStart: 1 }) // Sort to get consistent "first" 6 sessions
+                    // .sort({ registrationStart: 1 })
                     .limit(6)
                     .toArray();
 
@@ -54,6 +63,7 @@ async function run() {
             }
         });
 
+        // [Adding session (F:CreateSession)]:
         app.post('/sessions', async (req, res) => {
             try {
                 const sessionData = req.body;
