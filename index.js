@@ -35,17 +35,35 @@ async function run() {
 
 
         // CollabStudy API:
-        // POST route to add a new session
+        app.get('/sessions', async (req, res) => {
+            const sessions = await sessionsCollection.find().toArray();
+            res.send(sessions);
+        });
+
+        app.get('/sessions/approved', async (req, res) => {
+            try {
+                const sessions = await sessionsCollection.find({ status: 'approved' })
+                    .sort({ registrationStart: 1 }) // Sort to get consistent "first" 6 sessions
+                    .limit(6)
+                    .toArray();
+
+                res.send(sessions);
+            } catch (error) {
+                console.error("Error fetching approved sessions:", error);
+                res.status(500).send({ message: 'Error fetching approved sessions', error: error.message });
+            }
+        });
+
         app.post('/sessions', async (req, res) => {
             try {
                 const sessionData = req.body;
 
-                if (!sessionData.title || !sessionData.tutor || !sessionData.time) {
-                    return res.status(400).json({ message: 'Missing required fields' });
-                }
+                // if (!sessionData.title || !sessionData.tutor || !sessionData.time) {
+                //     return res.status(400).json({ message: 'Missing required fields' });
+                // }
 
                 const result = await sessionsCollection.insertOne(sessionData);
-                res.status(201).json({ message: 'Session added', sessionId: result.insertedId });
+                res.status(201).send(result);
             } catch (error) {
                 console.error(error);
                 res.status(500).json({ message: 'Failed to add session' });
