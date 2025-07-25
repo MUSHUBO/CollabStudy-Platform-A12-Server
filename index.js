@@ -33,9 +33,10 @@ async function run() {
 
         // Collection Build:
         const sessionsCollection = client.db('collabStudy').collection('sessions');
+        const reviewsCollection = client.db('collabStudy').collection('reviews');
 
 
-        // CollabStudy API:
+        // CollabStudy: Sessions API:
         // [all available study sessions (F:studySessions)]:
         app.get('/sessions/available', async (req, res) => {
             try {
@@ -87,6 +88,36 @@ async function run() {
                 res.status(500).json({ message: 'Failed to add session' });
             }
         });
+
+
+        // CollabStudy: Reviews API:
+        // [GET reviews by sessionId (F:SessionReviews)]:
+        app.get('/reviews/:sessionId', async (req, res) => {
+            try {
+                const { sessionId } = req.params;
+                const reviews = await reviewsCollection
+                    .find({ sessionId: sessionId })
+                    .sort({ reviewDate: -1 })
+                    .toArray();
+
+                res.send(reviews);
+            } catch (error) {
+                res.status(500).send({ message: 'Error fetching reviews', error });
+            }
+        });
+
+        // [POST student review (F:SubmitReview)]:
+        app.post('/reviews', async (req, res) => {
+            try {
+                const review = req.body;
+                const result = await reviewsCollection.insertOne(review);
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ message: 'Failed to post review', error });
+            }
+        });
+
+
 
 
         // Send a ping to confirm a successful connection
