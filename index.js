@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const { MongoClient, ServerApiVersion } = require('mongodb');
+const { ObjectId } = require('mongodb');
 
 dotenv.config();
 
@@ -61,6 +62,13 @@ async function run() {
                 console.error("Error fetching approved sessions:", error);
                 res.status(500).send({ message: 'Error fetching approved sessions', error: error.message });
             }
+        });
+
+        // [details about the session (F:SessionDetails)]:
+        app.get('/sessions/:id', async (req, res) => {
+            const id = req.params.id;
+            const session = await sessionsCollection.findOne({ _id: new ObjectId(id), status: 'approved' });
+            res.send(session);
         });
 
         // [Adding session (F:CreateSession)]:
