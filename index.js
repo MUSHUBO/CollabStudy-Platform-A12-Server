@@ -34,6 +34,7 @@ async function run() {
         // Collection Build:
         const sessionsCollection = client.db('collabStudy').collection('sessions');
         const reviewsCollection = client.db('collabStudy').collection('reviews');
+        const bookingsCollection = client.db('collabStudy').collection('bookings');
 
 
         // CollabStudy: Sessions API:
@@ -138,6 +139,50 @@ async function run() {
                 res.status(500).send({ message: 'Failed to post review', error });
             }
         });
+
+
+        // CollabStudy: Bookings API:
+        // [GET booking data (F:BookedSessions)]
+        app.get('/bookings', async (req, res) => {
+            const email = req.query.email;
+            if (!email) {
+                return res.status(400).send({ message: "Email is required" });
+            }
+
+            const bookings = await bookingsCollection.find({ studentEmail: email }).toArray();
+
+            const sessionIds = bookings.map(b => new ObjectId(b.sessionId));
+            const sessions = await sessionsCollection.find({ _id: { $in: sessionIds } }).toArray();
+
+            const enrichedBookings = bookings.map(booking => {
+                const session = sessions.find(s => s._id.toString() === booking.sessionId);
+                return {
+                    ...booking,
+                    session,
+                };
+            });
+
+            res.send(enrichedBookings);
+        });
+
+
+        // [POST sessions booked (F:SessionDetails)]
+        app.post('/bookings', async (req, res) => {
+            const booking = req.body;
+
+            const existing = await bookingsCollection.findOne({
+                sessionId: booking.sessionId,
+                studentEmail: booking.studentEmail,
+            });
+
+            if (existing) {
+                return res.send({ success: false, message: 'Already booked' });
+            }
+
+            const result = await bookingsCollection.insertOne(booking);
+            res.send(result);
+        });
+
 
 
 
