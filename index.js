@@ -189,6 +189,18 @@ async function run() {
             res.send(session);
         });
 
+        // [Get sessions by tutor email (F:CreatedAllSessions)]
+        app.get('/sessions/tutor/:email', async (req, res) => {
+            try {
+                const email = req.params.email;
+                const query = { tutorEmail: email };
+                const result = await sessionsCollection.find(query).toArray();
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ error: 'Failed to fetch sessions.' });
+            }
+        });
+
         // [Adding session (F:CreateSession)]:
         app.post('/sessions', async (req, res) => {
             try {
@@ -245,19 +257,33 @@ async function run() {
             }
         });
 
-
-        // [ (F:studySessions=> SessionRow)]
-        app.delete('/reject-session/:id', verifyFBToken, async (req, res) => {
+        // [rejection for session approved (F:studySessions=> SessionRow)]
+        app.patch('/reject-session/:id', async (req, res) => {
             const { id } = req.params;
 
             try {
-                const result = await sessionsCollection.deleteOne({
-                    _id: new ObjectId(id),
-                    status: 'pending',
-                });
+                const result = await sessionsCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    { $set: { status: 'rejected' } }
+                );
                 res.send(result);
             } catch (err) {
                 res.status(500).send({ message: 'Rejection failed' });
+            }
+        });
+
+        // [for req rejection to approval (F:CreatedAllSessions)]
+        app.patch('/sessions/request/:id', async (req, res) => {
+            try {
+                const id = req.params.id;
+                const filter = { _id: new ObjectId(id) };
+                const updateDoc = {
+                    $set: { status: 'pending' }
+                };
+                const result = await sessionsCollection.updateOne(filter, updateDoc);
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ error: 'Failed to update session status.' });
             }
         });
 
