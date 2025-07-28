@@ -32,13 +32,28 @@ async function run() {
 
 
         // Collection Build:
+        const usersCollection = client.db('collabStudy').collection('users');
         const sessionsCollection = client.db('collabStudy').collection('sessions');
         const reviewsCollection = client.db('collabStudy').collection('reviews');
         const bookingsCollection = client.db('collabStudy').collection('bookings');
         const notesCollection = client.db('collabStudy').collection('notes');
 
 
+        
+
         // CollabStudy: Sessions API:
+        // []
+        app.post('/users', async (req, res) => {
+            const email = req.body.email;
+            const userExists = await usersCollection.findOne({ email });
+            if(userExists) {
+                return res.status(200).send({ message: 'user already exits', inserted: false });
+            }
+            const user =req.body;
+            const result = await usersCollection.insertOne(user);
+            res.send(result);
+        })
+
         // [all available study sessions (F:studySessions)]:
         app.get('/sessions/available', async (req, res) => {
             try {
