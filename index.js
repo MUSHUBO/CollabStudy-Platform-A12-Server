@@ -3,6 +3,7 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const { MongoClient, ServerApiVersion } = require('mongodb');
 const { ObjectId } = require('mongodb');
+const admin = require("firebase-admin");
 
 dotenv.config();
 
@@ -12,6 +13,13 @@ const port = process.env.PORT || 3000;
 // Middleware
 app.use(cors());
 app.use(express.json());
+
+
+const serviceAccount = require("./collabstudy-firebase-admin-key.json");
+
+admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount)
+});
 
 
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@phero1.w4yidho.mongodb.net/?retryWrites=true&w=majority&appName=PHERO1`;
@@ -39,17 +47,39 @@ async function run() {
         const notesCollection = client.db('collabStudy').collection('notes');
 
 
-        
+        // Custom Middleware
+        const verifyFBToken = async (req, res, next) => {
+            // console.log('Header in middleware', req.headers);
+            const authHeader = req.headers.authorization;
+            if (!authHeader) {
+                return res.status(401).send({ message: 'unauthorized access' })
+            };
+
+            const token = authHeader.split(' ')[1]
+            if (!token) {
+                return res.status(401).send({ message: 'unauthorized access' })
+            };
+
+            // Verify The Token:
+            try {
+                const decoded = await admin.auth().verifyIdToken(token)
+                req.decoded = decoded;
+                next();
+            } catch (error) {
+                return res.status(401).send({ message: 'forbidden access' })
+            }
+        };
+
 
         // CollabStudy: Sessions API:
         // []
         app.post('/users', async (req, res) => {
             const email = req.body.email;
             const userExists = await usersCollection.findOne({ email });
-            if(userExists) {
+            if (userExists) {
                 return res.status(200).send({ message: 'user already exits', inserted: false });
             }
-            const user =req.body;
+            const user = req.body;
             const result = await usersCollection.insertOne(user);
             res.send(result);
         })
@@ -159,7 +189,7 @@ async function run() {
 
         // CollabStudy: Bookings API:
         // [GET booking data (F:BookedSessions)]
-        app.get('/bookings', async (req, res) => {
+        app.get('/bookings', verifyFBToken, async (req, res) => {
             const email = req.query.email;
             if (!email) {
                 return res.status(400).send({ message: "Email is required" });
@@ -202,7 +232,7 @@ async function run() {
 
         // CollabStudy: Notes API:
         // []
-        app.get('/notes/:email', async (req, res) => {
+        app.get('/notes/:email', verifyFBToken, async (req, res) => {
             const email = req.params.email;
             const notes = await notesCollection.find({ email }).toArray();
             res.send(notes);
