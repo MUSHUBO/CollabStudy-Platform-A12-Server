@@ -71,8 +71,8 @@ async function run() {
         };
 
 
-        // CollabStudy: Sessions API:
-        // []
+        // CollabStudy: USERS API:================================================
+        // [users data]
         app.post('/users', async (req, res) => {
             const email = req.body.email;
             const userExists = await usersCollection.findOne({ email });
@@ -83,6 +83,19 @@ async function run() {
             const result = await usersCollection.insertOne(user);
             res.send(result);
         })
+
+
+
+        // CollabStudy: SESSIONS API:=============================================
+        // [get all the session (F:allStudySessions)]
+        app.get('/sessions', verifyFBToken, async (req, res) => {
+            try {
+                const result = await sessionsCollection.find().toArray();
+                res.send(result);
+            } catch (error) {
+                res.status(500).send({ message: 'Failed to fetch sessions' });
+            }
+        });
 
         // [all available study sessions (F:studySessions)]:
         app.get('/sessions/available', async (req, res) => {
@@ -158,8 +171,79 @@ async function run() {
             }
         });
 
+        // [ (F:studySessions=> ApproveModal)]
+        app.patch('/approve-session/:id', verifyFBToken, async (req, res) => {
+            const { id } = req.params;
+            const { isPaid, price } = req.body;
 
-        // CollabStudy: Reviews API:
+            try {
+                const result = await sessionsCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    {
+                        $set: {
+                            status: 'approved',
+                            isPaid: isPaid,
+                            price: isPaid ? Number(price) : 0,
+                        },
+                    }
+                );
+                res.send(result);
+            } catch (err) {
+                res.status(500).send({ message: 'Approval failed' });
+            }
+        });
+
+        // [ PATCH: Update session (F:studySessions => UpdateModal)]
+        app.patch('/update-session/:id', async (req, res) => {
+            const sessionId = req.params.id;
+            const updatedData = req.body;
+
+            try {
+                const result = await sessionsCollection.updateOne(
+                    { _id: new ObjectId(sessionId) },
+                    { $set: updatedData }
+                );
+
+                res.send(result);
+            } catch (err) {
+                res.status(500).send({ message: 'Failed to update session', error: err });
+            }
+        });
+
+
+        // [ (F:studySessions=> SessionRow)]
+        app.delete('/reject-session/:id', verifyFBToken, async (req, res) => {
+            const { id } = req.params;
+
+            try {
+                const result = await sessionsCollection.deleteOne({
+                    _id: new ObjectId(id),
+                    status: 'pending',
+                });
+                res.send(result);
+            } catch (err) {
+                res.status(500).send({ message: 'Rejection failed' });
+            }
+        });
+
+        // [ (F:studySessions=> SessionRow)]
+        app.delete('/delete-session/:id', verifyFBToken, async (req, res) => {
+            const { id } = req.params;
+
+            try {
+                const result = await sessionsCollection.deleteOne({
+                    _id: new ObjectId(id),
+                    status: 'approved',
+                });
+                res.send(result);
+            } catch (err) {
+                res.status(500).send({ message: 'Deletion failed' });
+            }
+        });
+
+
+
+        // CollabStudy: REVIEWS API:==============================================
         // [GET reviews by sessionId (F:SessionReviews)]:
         app.get('/reviews/:sessionId', async (req, res) => {
             try {
@@ -187,7 +271,7 @@ async function run() {
         });
 
 
-        // CollabStudy: Bookings API:
+        // CollabStudy: BOOKINGS API:=============================================
         // [GET booking data (F:BookedSessions)]
         app.get('/bookings', verifyFBToken, async (req, res) => {
             const email = req.query.email;
@@ -230,7 +314,7 @@ async function run() {
         });
 
 
-        // CollabStudy: Notes API:
+        // CollabStudy: NOTES API:================================================
         // []
         app.get('/notes/:email', verifyFBToken, async (req, res) => {
             const email = req.params.email;
