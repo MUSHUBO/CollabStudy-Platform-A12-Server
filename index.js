@@ -84,6 +84,41 @@ async function run() {
             res.send(result);
         })
 
+        // []
+        app.get('/users', async (req, res) => {
+            const search = req.query.search || '';
+
+            const query = {
+                $or: [
+                    { name: { $regex: search, $options: 'i' } },
+                    { email: { $regex: search, $options: 'i' } }
+                ]
+            };
+
+            const users = await usersCollection.find(query).toArray();
+            res.send(users);
+        });
+
+        // []
+        app.patch('/users/role/:id', async (req, res) => {
+            const id = req.params.id;
+            const { role } = req.body;
+            const filter = { _id: new ObjectId(id) };
+            const updateDoc = { $set: { role } };
+
+            const result = await usersCollection.updateOne(filter, updateDoc);
+            res.send(result);
+        });
+
+        // []
+        app.delete('/users/:id', async (req, res) => {
+            const { id } = req.params;
+
+            const result = await usersCollection.deleteOne({ _id: new ObjectId(id) });
+
+            res.send(result);
+        });
+
 
 
         // CollabStudy: SESSIONS API:=============================================
