@@ -458,7 +458,17 @@ async function run() {
             }
         });
 
-   
+        // Get all materials for admin
+        app.get('/materials/all', async (req, res) => {
+            try {
+                const materials = await materialsCollection.find({}).toArray();
+                res.send(materials);
+            } catch (err) {
+                res.status(500).send({ error: 'Failed to get materials' });
+            }
+        });
+
+
         app.put('/materials/:id', verifyFBToken, async (req, res) => {
             try {
                 const { id } = req.params;
@@ -483,7 +493,7 @@ async function run() {
                 res.status(500).json({ error: 'Internal Server Error' });
             }
         });
-        
+
 
         // [DELETE a material by ID (F:UploadMaterials)]
         app.delete('/materials/:id', verifyFBToken, async (req, res) => {
