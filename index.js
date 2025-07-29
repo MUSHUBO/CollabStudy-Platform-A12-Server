@@ -369,6 +369,20 @@ async function run() {
             res.send(enrichedBookings);
         });
 
+        // server/routes/bookings.js
+        app.get('/bookings/student', async (req, res) => {
+            try {
+                const email = req.query.email;
+                if (!email) return res.status(400).send({ message: 'Email is required' });
+
+                const bookings = await bookingsCollection.find({ studentEmail: email }).toArray();
+                res.send(bookings);
+            } catch (error) {
+                res.status(500).send({ message: error.message });
+            }
+        });
+
+
 
         // [POST sessions booked (F:SessionDetails)]
         app.post('/bookings', async (req, res) => {
@@ -429,12 +443,42 @@ async function run() {
 
 
 
-        // CollabStudy: REVIEWS API:==============================================
+        // CollabStudy: MATERIALS API:==============================================
         // [Get all materials uploaded by a tutor (F:UploadMaterials)]
         app.get('/materials/tutor/:email', verifyFBToken, async (req, res) => {
             const email = req.params.email;
             const result = await materialsCollection.find({ tutorEmail: email }).toArray();
             res.send(result);
+        });
+
+        // Get all materials for admin
+        app.get('/materials/all', async (req, res) => {
+            try {
+                const materials = await materialsCollection.find({}).toArray();
+                res.send(materials);
+            } catch (err) {
+                res.status(500).send({ error: 'Failed to get materials' });
+            }
+        });
+
+        app.get('/materials/session/:sessionId', verifyFBToken, async (req, res) => {
+            const sessionId = req.params.sessionId;
+            const materials = await materialsCollection
+                .find({ sessionId })
+                .toArray();
+            res.send(materials);
+        });
+
+        // GET /materials/:sessionId
+        app.get('/materials/:sessionId', async (req, res) => {
+            const sessionId = req.params.sessionId;
+
+            try {
+                const materials = await materialsCollection.find({ sessionId }).toArray();
+                res.send(materials);
+            } catch (error) {
+                res.status(500).send({ message: error.message });
+            }
         });
 
 
@@ -455,16 +499,6 @@ async function run() {
             } catch (err) {
                 console.error('Error uploading material:', err);
                 res.status(500).send({ message: 'Server error' });
-            }
-        });
-
-        // Get all materials for admin
-        app.get('/materials/all', async (req, res) => {
-            try {
-                const materials = await materialsCollection.find({}).toArray();
-                res.send(materials);
-            } catch (err) {
-                res.status(500).send({ error: 'Failed to get materials' });
             }
         });
 
