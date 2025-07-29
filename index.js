@@ -14,8 +14,9 @@ const port = process.env.PORT || 3000;
 app.use(cors());
 app.use(express.json());
 
+const decodedKey = Buffer.from(process.env.FB_SERVICE_KEY, 'base64').toString('utf-8');
 
-const serviceAccount = require("./collabstudy-firebase-admin-key.json");
+const serviceAccount = JSON.parse(decodedKey);
 
 admin.initializeApp({
     credential: admin.credential.cert(serviceAccount)
@@ -36,7 +37,7 @@ const client = new MongoClient(uri, {
 async function run() {
     try {
         // Connect the client to the server	(optional starting in v4.7)
-        await client.connect();
+        // await client.connect();
 
 
         // Collection Build:
@@ -109,7 +110,7 @@ async function run() {
         })
 
         // []
-        app.get('/users', async (req, res) => {
+        app.get('/users', verifyFBToken, async (req, res) => {
             const search = req.query.search || '';
 
             const query = {
@@ -124,7 +125,7 @@ async function run() {
         });
 
         // []
-        app.patch('/users/role/:id', async (req, res) => {
+        app.patch('/users/role/:id', verifyFBToken, async (req, res) => {
             const id = req.params.id;
             const { role } = req.body;
             const filter = { _id: new ObjectId(id) };
@@ -135,7 +136,7 @@ async function run() {
         });
 
         // []
-        app.delete('/users/:id', async (req, res) => {
+        app.delete('/users/:id', verifyFBToken, async (req, res) => {
             const { id } = req.params;
 
             const result = await usersCollection.deleteOne({ _id: new ObjectId(id) });
@@ -157,7 +158,7 @@ async function run() {
         });
 
         // [all available study sessions (F:studySessions)]:
-        app.get('/sessions/available', async (req, res) => {
+        app.get('/sessions/available', verifyFBToken, async (req, res) => {
             try {
                 const sessions = await sessionsCollection.find({ status: 'approved' })
                     // .sort({ registrationStart: 1 })
@@ -170,7 +171,7 @@ async function run() {
         });
 
         // [only 6 approved session (F:AvailableSessions)]:
-        app.get('/sessions/approved', async (req, res) => {
+        app.get('/sessions/approved', verifyFBToken, async (req, res) => {
             try {
                 const sessions = await sessionsCollection.find({ status: 'approved' })
                     // .sort({ registrationStart: 1 })
@@ -185,7 +186,7 @@ async function run() {
         });
 
         // [GET All Tutor list (F:Tutor)]
-        app.get('/tutors', async (req, res) => {
+        app.get('/tutors', verifyFBToken, async (req, res) => {
             const sessions = await sessionsCollection.find({ status: 'approved' }).toArray();
 
             const tutors = [];
@@ -207,14 +208,14 @@ async function run() {
         });
 
         // [details about the session (F:SessionDetails)]:
-        app.get('/sessions/:id', async (req, res) => {
+        app.get('/sessions/:id', verifyFBToken, async (req, res) => {
             const id = req.params.id;
             const session = await sessionsCollection.findOne({ _id: new ObjectId(id), status: 'approved' });
             res.send(session);
         });
 
         // [Get sessions by tutor email (F:CreatedAllSessions)]
-        app.get('/sessions/tutor/:email', async (req, res) => {
+        app.get('/sessions/tutor/:email', verifyFBToken, async (req, res) => {
             try {
                 const email = req.params.email;
                 const query = { tutorEmail: email };
@@ -226,7 +227,7 @@ async function run() {
         });
 
         // [Get only approved sessions created by tutor (F:UploadMaterials)]
-        app.get('/sessions/tutor/approved/:email', async (req, res) => {
+        app.get('/sessions/tutor/approved/:email', verifyFBToken, async (req, res) => {
             try {
                 const email = req.params.email;
                 const query = { tutorEmail: email, status: 'approved' };
@@ -240,7 +241,7 @@ async function run() {
 
 
         // [Adding session (F:CreateSession)]:
-        app.post('/sessions', async (req, res) => {
+        app.post('/sessions', verifyFBToken, async (req, res) => {
             try {
                 const sessionData = req.body;
 
@@ -276,7 +277,7 @@ async function run() {
         });
 
         // [ PATCH: Update session (F:studySessions => UpdateModal)]
-        app.patch('/update-session/:id', async (req, res) => {
+        app.patch('/update-session/:id', verifyFBToken, async (req, res) => {
             const sessionId = req.params.id;
             const updatedData = req.body;
 
@@ -293,7 +294,7 @@ async function run() {
         });
 
         // [rejection for session approved (F:studySessions=> SessionRow)]
-        app.patch('/reject-session/:id', async (req, res) => {
+        app.patch('/reject-session/:id', verifyFBToken, async (req, res) => {
             const { id } = req.params;
 
             try {
@@ -308,7 +309,7 @@ async function run() {
         });
 
         // [for req rejection to approval (F:CreatedAllSessions)]
-        app.patch('/sessions/request/:id', async (req, res) => {
+        app.patch('/sessions/request/:id', verifyFBToken, async (req, res) => {
             try {
                 const id = req.params.id;
                 const filter = { _id: new ObjectId(id) };
@@ -393,7 +394,7 @@ async function run() {
         });
 
         // server/routes/bookings.js
-        app.get('/bookings/student', async (req, res) => {
+        app.get('/bookings/student', verifyFBToken, async (req, res) => {
             try {
                 const email = req.query.email;
                 if (!email) return res.status(400).send({ message: 'Email is required' });
@@ -406,9 +407,8 @@ async function run() {
         });
 
 
-
         // [POST sessions booked (F:SessionDetails)]
-        app.post('/bookings', async (req, res) => {
+        app.post('/bookings', verifyFBToken, async (req, res) => {
             const booking = req.body;
 
             const existing = await bookingsCollection.findOne({
@@ -475,7 +475,7 @@ async function run() {
         });
 
         // Get all materials for admin
-        app.get('/materials/all', async (req, res) => {
+        app.get('/materials/all', verifyFBToken, async (req, res) => {
             try {
                 const materials = await materialsCollection.find({}).toArray();
                 res.send(materials);
@@ -493,7 +493,7 @@ async function run() {
         });
 
         // GET /materials/:sessionId
-        app.get('/materials/:sessionId', async (req, res) => {
+        app.get('/materials/:sessionId', verifyFBToken, async (req, res) => {
             const sessionId = req.params.sessionId;
 
             try {
@@ -570,8 +570,8 @@ async function run() {
 
 
         // Send a ping to confirm a successful connection
-        await client.db("admin").command({ ping: 1 });
-        console.log("Pinged your deployment. You successfully connected to MongoDB!");
+        // await client.db("admin").command({ ping: 1 });
+        // console.log("Pinged your deployment. You successfully connected to MongoDB!");
     } finally {
         // Ensures that the client will close when you finish/error
         // await client.close();
