@@ -45,6 +45,7 @@ async function run() {
         const reviewsCollection = client.db('collabStudy').collection('reviews');
         const bookingsCollection = client.db('collabStudy').collection('bookings');
         const notesCollection = client.db('collabStudy').collection('notes');
+        const materialsCollection = client.db('collabStudy').collection('materials');
 
 
         // Custom Middleware
@@ -414,6 +415,32 @@ async function run() {
             res.send(result);
         });
 
+
+
+        // CollabStudy: REVIEWS API:==============================================
+        //[tutor materials added (F:UploadMaterials)]
+        app.post('/materials', async (req, res) => {
+            try {
+                const material = req.body;
+
+                if (!material?.sessionId || !material?.tutorEmail || !material?.title || !material?.image || !material?.driveLink) {
+                    return res.status(400).send({ message: 'Missing required fields' });
+                }
+
+                const result = await materialsCollection.insertOne({
+                    ...material,
+                    createdAt: new Date()
+                });
+
+                res.send({
+                    message: 'Material uploaded successfully!',
+                    insertedId: result.insertedId
+                });
+            } catch (err) {
+                console.error('Error uploading material:', err);
+                res.status(500).send({ message: 'Server error' });
+            }
+        });
 
 
 
