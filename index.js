@@ -158,7 +158,7 @@ async function run() {
         });
 
         // [all available study sessions (F:studySessions)]:
-        app.get('/sessions/available', verifyFBToken, async (req, res) => {
+        app.get('/sessions/available', async (req, res) => {
             try {
                 const sessions = await sessionsCollection.find({ status: 'approved' })
                     // .sort({ registrationStart: 1 })
@@ -171,7 +171,7 @@ async function run() {
         });
 
         // [only 6 approved session (F:AvailableSessions)]:
-        app.get('/sessions/approved', verifyFBToken, async (req, res) => {
+        app.get('/sessions/approved', async (req, res) => {
             try {
                 const sessions = await sessionsCollection.find({ status: 'approved' })
                     // .sort({ registrationStart: 1 })
@@ -186,7 +186,7 @@ async function run() {
         });
 
         // [GET All Tutor list (F:Tutor)]
-        app.get('/tutors', verifyFBToken, async (req, res) => {
+        app.get('/tutors', async (req, res) => {
             const sessions = await sessionsCollection.find({ status: 'approved' }).toArray();
 
             const tutors = [];
