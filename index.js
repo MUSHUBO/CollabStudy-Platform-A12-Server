@@ -202,14 +202,24 @@ async function run() {
             }
         });
 
+        // [Get only approved sessions created by tutor (F:UploadMaterials)]
+        app.get('/sessions/tutor/approved/:email', async (req, res) => {
+            try {
+                const email = req.params.email;
+                const query = { tutorEmail: email, status: 'approved' };
+                const result = await sessionsCollection.find(query).toArray();
+                res.send(result);
+            } catch (error) {
+                console.error('Error fetching approved tutor sessions:', error);
+                res.status(500).send({ error: 'Failed to fetch approved tutor sessions.' });
+            }
+        });
+
+
         // [Adding session (F:CreateSession)]:
         app.post('/sessions', async (req, res) => {
             try {
                 const sessionData = req.body;
-
-                // if (!sessionData.title || !sessionData.tutor || !sessionData.time) {
-                //     return res.status(400).json({ message: 'Missing required fields' });
-                // }
 
                 const result = await sessionsCollection.insertOne(sessionData);
                 res.status(201).send(result);
@@ -218,6 +228,7 @@ async function run() {
                 res.status(500).json({ message: 'Failed to add session' });
             }
         });
+
 
         // [ (F:studySessions=> ApproveModal)]
         app.patch('/approve-session/:id', verifyFBToken, async (req, res) => {
@@ -287,6 +298,7 @@ async function run() {
                 res.status(500).send({ error: 'Failed to update session status.' });
             }
         });
+
 
         // [ (F:studySessions=> SessionRow)]
         app.delete('/delete-session/:id', verifyFBToken, async (req, res) => {
@@ -385,7 +397,7 @@ async function run() {
         });
 
         // []
-        app.post('/notes', async (req, res) => {
+        app.post('/notes', verifyFBToken, async (req, res) => {
             try {
                 const note = req.body;
                 note.createdAt = new Date();
@@ -398,7 +410,7 @@ async function run() {
         });
 
         // []
-        app.patch('/notes/:id', async (req, res) => {
+        app.patch('/notes/:id', verifyFBToken, async (req, res) => {
             const id = req.params.id;
             const updated = req.body;
             const result = await notesCollection.updateOne(
@@ -409,7 +421,7 @@ async function run() {
         });
 
         // []
-        app.delete('/notes/:id', async (req, res) => {
+        app.delete('/notes/:id', verifyFBToken, async (req, res) => {
             const id = req.params.id;
             const result = await notesCollection.deleteOne({ _id: new ObjectId(id) });
             res.send(result);
@@ -418,14 +430,18 @@ async function run() {
 
 
         // CollabStudy: REVIEWS API:==============================================
+        // [Get all materials uploaded by a tutor (F:UploadMaterials)]
+        app.get('/materials/tutor/:email', verifyFBToken, async (req, res) => {
+            const email = req.params.email;
+            const result = await materialsCollection.find({ tutorEmail: email }).toArray();
+            res.send(result);
+        });
+
+
         //[tutor materials added (F:UploadMaterials)]
-        app.post('/materials', async (req, res) => {
+        app.post('/materials', verifyFBToken, async (req, res) => {
             try {
                 const material = req.body;
-
-                if (!material?.sessionId || !material?.tutorEmail || !material?.title || !material?.image || !material?.driveLink) {
-                    return res.status(400).send({ message: 'Missing required fields' });
-                }
 
                 const result = await materialsCollection.insertOne({
                     ...material,
@@ -442,6 +458,48 @@ async function run() {
             }
         });
 
+   
+        app.put('/materials/:id', verifyFBToken, async (req, res) => {
+            try {
+                const { id } = req.params;
+                const { title, driveLink, image } = req.body;
+
+                if (!title || !driveLink || !image) {
+                    return res.status(400).json({ error: 'All fields are required.' });
+                }
+
+                const updateDoc = {
+                    $set: { title, driveLink, image }
+                };
+
+                const result = await materialsCollection.updateOne(
+                    { _id: new ObjectId(id) },
+                    updateDoc
+                );
+
+                res.send(result);
+            } catch (err) {
+                console.error('Update error:', err.message);
+                res.status(500).json({ error: 'Internal Server Error' });
+            }
+        });
+        
+
+        // [DELETE a material by ID (F:UploadMaterials)]
+        app.delete('/materials/:id', verifyFBToken, async (req, res) => {
+            try {
+                const id = req.params.id;
+                const result = await materialsCollection.deleteOne({ _id: new ObjectId(id) });
+
+                if (result.deletedCount > 0) {
+                    res.send({ message: 'Material deleted successfully', deletedCount: result.deletedCount });
+                } else {
+                    res.status(404).send({ message: 'Material not found' });
+                }
+            } catch (error) {
+                res.status(500).send({ message: 'Failed to delete material', error: error.message });
+            }
+        });
 
 
         // Send a ping to confirm a successful connection
