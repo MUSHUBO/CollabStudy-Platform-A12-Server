@@ -23,6 +23,7 @@ admin.initializeApp({
 });
 
 
+
 const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@phero1.w4yidho.mongodb.net/?retryWrites=true&w=majority&appName=PHERO1`;
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
